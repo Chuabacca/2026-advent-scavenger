@@ -57,6 +57,18 @@ button.ghost{background:transparent;color:var(--holo);border:1.5px solid var(--h
 .lamp{width:72px;height:72px;border-radius:50%;margin:16px auto;background:#1a1f27;border:2px solid var(--holo2);transition:background .03s,box-shadow .03s}
 .lamp.on{background:var(--holo);box-shadow:0 0 36px var(--holo)}
 .trace{font:600 20px/1.8 "Exo 2",monospace;letter-spacing:.2em;color:var(--ember);text-align:center;word-break:break-word}
+.bd{display:grid;grid-template-columns:22px repeat(8,minmax(0,1fr));max-width:420px;margin:16px auto;border-radius:6px;overflow:hidden}
+.bd .sq{aspect-ratio:1;display:grid;place-items:center;font-size:clamp(24px,7vw,40px);line-height:1}
+.bd .lt{background:#c9d3de}.bd .dk{background:#6b7f95}
+body[data-f=imp] .bd .lt{background:#d7dde4}body[data-f=imp] .bd .dk{background:#5c6670}
+.bd .pw{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 3px #000}
+.bd .pb{color:#111;text-shadow:0 0 2px #fff,0 0 1px #fff}
+.bd .lt-l{font:700 clamp(16px,4.5vw,24px) Orbitron,sans-serif;color:#0b1626}
+.bd .rk,.bd .fl{display:grid;place-items:center;font-size:13px;color:var(--steel)}
+.bd .fl{padding-top:4px}
+.moves{columns:2;column-gap:28px;padding-left:1.6em;margin:8px 0 0}
+.moves li{break-inside:avoid;padding:2px 0}
+@media(max-width:420px){.moves{columns:1}}
 .arch{margin-top:36px}
 .arch ul{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:8px}
 .arch .empty{color:var(--steel);font-size:15px}
@@ -117,7 +129,15 @@ const DAYS=[
           "Secure the cache. Inside is a supply marker. Keep it safe; all three factions will need what they gather by the 25th day.",
           "You will also find an access code. It is not for you. Deliver it to the Imperial operative. Yes, the Imperial. The war has changed, trooper."],
    morse:"INSIDE DRYER"},
-  {day:2,f:"imp",code:"OBSIDIAN",title:"Pending",lines:["Transmission still being encrypted."],pending:true},
+  {day:2,f:"imp",code:"OBSIDIAN",title:"Checkmate protocol",
+   lines:["TK-322, this is Imperial Intelligence. We have intercepted a rebel courier. His orders are locked behind a chess problem. The rebels believe no Imperial can solve it. Prove them wrong.",
+          "White to move. Find the one move that ends the game: checkmate in one. Enter it in chess notation, for example Nf3 or Bxe6."],
+   chess:{fen:"2r2rk1/pp1q1p1p/1n2p1pQ/6N1/2B5/2N5/PPP2PPP/4R1K1",answers:["QXH7","QH7"]},
+   stage2:{lines:["Correct. The rebel king falls on h7. Now the courier's real message: a board of letters.",
+                  "Start on h7 and write down its letter. Then follow the knight's jumps below in order. Up means toward row 8, right means toward column h. Write down the letter on every square you land on.",
+                  "The letters name the place where the rebels hid their cargo. Recover it. Inside is an Imperial asset and an access code. The code belongs to the foundling. Deliver it. The Empire honors its arrangements."],
+     grid:["BSBEFILC","XRDIFAJP","XURPXADE","UFKUKHOD","GGFKUMNF","NBIISTVR","BDDYDTVO","JGRECPYV"],
+     moves:["1 down, 2 left","2 down, 1 right","2 down, 1 left","1 up, 2 right","2 down, 1 left","2 up, 1 left","1 down, 2 right","1 down, 2 left","2 up, 1 left","2 up, 1 right","1 up, 2 right","2 up, 1 left","1 down, 2 left"]}},
   {day:3,f:"mando",code:"FOUNDLING",title:"The summons",
    lines:["Foundling. The Covert has been watching you. You have courage, but courage is not armor. Armor must be earned.",
           "A clone trooper and an Imperial agent are also on this quest. Strange allies. But on the 25th day, all three of you will need each other.",
@@ -129,6 +149,9 @@ const $=id=>document.getElementById(id);
 const KEY="covert-unlocked-v2";
 let unlocked=[];
 try{unlocked=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){}
+const SKEY="covert-solved-v2";
+let solvedStages=[];
+try{solvedStages=JSON.parse(localStorage.getItem(SKEY)||"[]")}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(unlocked))}catch(e){}};
 const norm=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,"");
 const isOpen=d=>new Date()>=new Date(YEAR,11,d.day);
@@ -189,6 +212,56 @@ function numStrip(){
   return w;
 }
 
+const GLYPH={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+function board(cells){
+  // cells: 8 rows (rank 8 first) of 8 entries {t:text,cls:class}
+  const files="abcdefgh";
+  let h='<div class="bd">';
+  cells.forEach((row,ri)=>{
+    h+='<span class="rk">'+(8-ri)+'</span>';
+    row.forEach((c,fi)=>{h+='<span class="sq '+((ri+fi)%2?"dk":"lt")+(c.cls?" "+c.cls:"")+'">'+c.t+'</span>'});
+  });
+  h+='<span></span>'+files.split("").map(f=>'<span class="fl">'+f+'</span>').join("")+'</div>';
+  const w=document.createElement("div");w.className="tool";w.innerHTML=h;return w;
+}
+function chessBoard(fen){
+  const rows=fen.split(" ")[0].split("/").map(r=>{
+    const out=[];
+    for(const ch of r){
+      if(/\d/.test(ch)){for(let i=0;i<+ch;i++)out.push({t:""})}
+      else out.push({t:GLYPH[ch.toLowerCase()]+"︎",cls:ch===ch.toUpperCase()?"pw":"pb"});
+    }
+    return out;
+  });
+  return board(rows);
+}
+function letterBoard(grid){return board(grid.map(r=>r.split("").map(ch=>({t:ch,cls:"lt-l"}))))}
+
+function answerBox(d,onOk){
+  const f=document.createElement("form");f.className="tool";
+  f.innerHTML='<input aria-label="Your move" placeholder="Your move" autocapitalize="characters" spellcheck="false"><button type="submit">Submit</button>';
+  const m=document.createElement("div");m.className="msg";
+  f.addEventListener("submit",e=>{
+    e.preventDefault();
+    const v=norm(f.querySelector("input").value);
+    if(d.chess.answers.includes(v)){f.remove();m.remove();onOk()}
+    else{m.textContent="The rebel king escapes. Try again.";m.classList.remove("shake");void m.offsetWidth;m.classList.add("shake")}
+  });
+  const box=document.createElement("div");box.append(f,m);return box;
+}
+
+function stage2(d,ex){
+  const s=d.stage2;
+  const lines=document.createElement("div");lines.className="lines";
+  s.lines.forEach(t=>{const p=document.createElement("p");p.textContent=t;lines.appendChild(p)});
+  ex.appendChild(lines);
+  ex.appendChild(letterBoard(s.grid));
+  const ol=document.createElement("ol");ol.className="moves";
+  s.moves.forEach(t=>{const li=document.createElement("li");li.textContent=t;ol.appendChild(li)});
+  const h=document.createElement("h2");h.style.fontSize="18px";h.textContent="Knight's jumps";
+  ex.append(h,ol);
+}
+
 function show(d){
   document.body.dataset.f=d.f;
   $("tx").hidden=false;
@@ -199,7 +272,15 @@ function show(d){
     if(d.cipher){const c=document.createElement("div");c.className="cipher";c.textContent=d.cipher;ex.appendChild(c)}
     if(d.numstrip)ex.appendChild(numStrip());
     if(d.morse)ex.appendChild(morseTool(d.morse));
-    const s=document.createElement("p");s.className="sign";s.textContent=F[d.f].sign;ex.appendChild(s);
+    const s=document.createElement("p");s.className="sign";s.textContent=F[d.f].sign;
+    if(d.chess){
+      ex.appendChild(chessBoard(d.chess.fen));
+      const solved=solvedStages.includes(d.day);
+      const finish=()=>{if(!solvedStages.includes(d.day)){solvedStages.push(d.day);try{localStorage.setItem(SKEY,JSON.stringify(solvedStages))}catch(e){}}stage2(d,ex);ex.appendChild(s)};
+      if(solved)finish();else ex.appendChild(answerBox(d,finish));
+      return;
+    }
+    ex.appendChild(s);
   });
   $("tx").scrollIntoView({behavior:"smooth",block:"start"});
 }
