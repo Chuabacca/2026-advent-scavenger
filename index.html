@@ -69,6 +69,9 @@ body[data-f=imp] .bd .lt{background:#d7dde4}body[data-f=imp] .bd .dk{background:
 .moves{columns:2;column-gap:28px;padding-left:1.6em;margin:8px 0 0}
 .moves li{break-inside:avoid;padding:2px 0}
 @media(max-width:420px){.moves{columns:1}}
+.probs{list-style:none;counter-reset:p;padding:0;margin:18px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.probs li{counter-increment:p;border:1px dashed color-mix(in srgb,var(--ember) 50%,transparent);border-radius:10px;padding:10px 12px;font:700 22px Orbitron,sans-serif;color:var(--ember);white-space:nowrap}
+.probs li::before{content:counter(p);display:block;font:600 13px "Exo 2",sans-serif;color:var(--steel)}
 .arch{margin-top:36px}
 .arch ul{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:8px}
 .arch .empty{color:var(--steel);font-size:15px}
@@ -129,10 +132,10 @@ const DAYS=[
           "Secure the cache. Inside is a supply marker. Keep it safe; all three factions will need what they gather by the 25th day.",
           "You will also find an access code. It is not for you. Deliver it to the Imperial operative. Yes, the Imperial. The war has changed, trooper."],
    morse:"INSIDE DRYER"},
-  {day:2,f:"imp",code:"OBSIDIAN",title:"Checkmate protocol",
+  {day:2,f:"imp",code:"OBSIDIAN",title:"Checkmate protocol",gate:{answers:["QXH7","QH7"],label:"Your move",wrong:"The rebel king escapes. Try again."},
    lines:["TK-322, this is Imperial Intelligence. We have intercepted a rebel courier. His orders are locked behind a chess problem. The rebels believe no Imperial can solve it. Prove them wrong.",
           "White to move. Find the one move that ends the game: checkmate in one. Enter it in chess notation, for example Nf3 or Bxe6."],
-   chess:{fen:"2r2rk1/pp1q1p1p/1n2p1pQ/6N1/2B5/2N5/PPP2PPP/4R1K1",answers:["QXH7","QH7"]},
+   chess:{fen:"2r2rk1/pp1q1p1p/1n2p1pQ/6N1/2B5/2N5/PPP2PPP/4R1K1"},
    stage2:{lines:["Correct. The rebel king falls on h7. Now the courier's real message: a board of letters.",
                   "Start on h7 and write down its letter. Then follow the knight's jumps below in order. Up means toward row 8, right means toward column h. Write down the letter on every square you land on.",
                   "The letters name the place where the rebels hid their cargo. Recover it. Inside is an Imperial asset and an access code. The code belongs to the foundling. Deliver it. The Empire honors its arrangements."],
@@ -141,9 +144,14 @@ const DAYS=[
   {day:3,f:"mando",code:"FOUNDLING",title:"The summons",
    lines:["Foundling. The Covert has been watching you. You have courage, but courage is not armor. Armor must be earned.",
           "A clone trooper and an Imperial agent are also on this quest. Strange allies. But on the 25th day, all three of you will need each other.",
-          "Your first piece is your signet. It is hidden at the place these numbers spell. Each number is a letter: A is 1, B is 2, all the way to Z, which is 26.",
-          "Find your signet and keep it safe. You will need it at the end."],
-   cipher:"2 · 15 · 15 · 11 · 19 · 8 · 5 · 12 · 6",numstrip:true}
+          "Your first test: the Armorer's numbers are hidden inside problems. Solve each problem to get a number. Then turn each number into a letter: A is 1, B is 2, all the way to Z, which is 26.",
+          "When you have the word, enter it below."],
+   cipher:["10 − 8","3 × 5","20 − 5","4 + 7","4 × 5 − 1","16 ÷ 2","25 ÷ 5","3 × 4","2 × 3"],numstrip:true,
+   gate:{answers:["BOOKSHELF"],label:"The word",wrong:"That is not the word. Check your math, foundling."},
+   stage2:{lines:["Good. But a hunter does not search a whole bookshelf. A hunter knows exactly where to look.",
+                  "This next message is written in mirror script. Every letter is swapped with its mirror twin: A with Z, B with Y, C with X, and so on. Use the mirror strip to decode it.",
+                  "Your signet waits there. With it is an access code. It is for the clone trooper. Deliver it. Find your signet and keep it safe. You will need it at the end."],
+     cipher:"YVSRMW GSV YLLPH",mirror:true}}
 ];
 const $=id=>document.getElementById(id);
 const KEY="covert-unlocked-v2";
@@ -239,15 +247,22 @@ function letterBoard(grid){return board(grid.map(r=>r.split("").map(ch=>({t:ch,c
 
 function answerBox(d,onOk){
   const f=document.createElement("form");f.className="tool";
-  f.innerHTML='<input aria-label="Your move" placeholder="Your move" autocapitalize="characters" spellcheck="false"><button type="submit">Submit</button>';
+  f.innerHTML='<input autocapitalize="characters" spellcheck="false"><button type="submit">Submit</button>';
+  const inp=f.querySelector("input");inp.setAttribute("aria-label",d.gate.label);inp.placeholder=d.gate.label;
   const m=document.createElement("div");m.className="msg";
   f.addEventListener("submit",e=>{
     e.preventDefault();
     const v=norm(f.querySelector("input").value);
-    if(d.chess.answers.includes(v)){f.remove();m.remove();onOk()}
-    else{m.textContent="The rebel king escapes. Try again.";m.classList.remove("shake");void m.offsetWidth;m.classList.add("shake")}
+    if(d.gate.answers.includes(v)){f.remove();m.remove();onOk()}
+    else{m.textContent=d.gate.wrong;m.classList.remove("shake");void m.offsetWidth;m.classList.add("shake")}
   });
   const box=document.createElement("div");box.append(f,m);return box;
+}
+
+function mirrorStrip(){
+  const w=document.createElement("div");w.className="tool strip";
+  w.innerHTML="<table><tr class='c'><th>Secret</th>"+A.map(l=>"<td>"+l+"</td>").join("")+"</tr><tr class='p'><th>Real</th>"+A.map((l,i)=>"<td>"+A[25-i]+"</td>").join("")+"</tr></table>";
+  return w;
 }
 
 function stage2(d,ex){
@@ -255,6 +270,9 @@ function stage2(d,ex){
   const lines=document.createElement("div");lines.className="lines";
   s.lines.forEach(t=>{const p=document.createElement("p");p.textContent=t;lines.appendChild(p)});
   ex.appendChild(lines);
+  if(s.cipher){const c=document.createElement("div");c.className="cipher";c.textContent=s.cipher;ex.appendChild(c)}
+  if(s.mirror)ex.appendChild(mirrorStrip());
+  if(!s.grid)return;
   ex.appendChild(letterBoard(s.grid));
   const ol=document.createElement("ol");ol.className="moves";
   s.moves.forEach(t=>{const li=document.createElement("li");li.textContent=t;ol.appendChild(li)});
@@ -269,12 +287,13 @@ function show(d){
   $("txMeta").textContent="To "+F[d.f].name+" · from "+F[d.f].from+" · December "+d.day;
   const ex=$("txExtra");ex.textContent="";
   typeLines($("txLines"),d.lines,()=>{
-    if(d.cipher){const c=document.createElement("div");c.className="cipher";c.textContent=d.cipher;ex.appendChild(c)}
+    if(Array.isArray(d.cipher)){const ol=document.createElement("ol");ol.className="probs";d.cipher.forEach(t=>{const li=document.createElement("li");li.textContent=t;ol.appendChild(li)});ex.appendChild(ol)}
+    else if(d.cipher){const c=document.createElement("div");c.className="cipher";c.textContent=d.cipher;ex.appendChild(c)}
     if(d.numstrip)ex.appendChild(numStrip());
     if(d.morse)ex.appendChild(morseTool(d.morse));
     const s=document.createElement("p");s.className="sign";s.textContent=F[d.f].sign;
-    if(d.chess){
-      ex.appendChild(chessBoard(d.chess.fen));
+    if(d.gate){
+      if(d.chess)ex.appendChild(chessBoard(d.chess.fen));
       const solved=solvedStages.includes(d.day);
       const finish=()=>{if(!solvedStages.includes(d.day)){solvedStages.push(d.day);try{localStorage.setItem(SKEY,JSON.stringify(solvedStages))}catch(e){}}stage2(d,ex);ex.appendChild(s)};
       if(solved)finish();else ex.appendChild(answerBox(d,finish));
