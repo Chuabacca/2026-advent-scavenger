@@ -69,8 +69,8 @@ body[data-f=imp] .bd .lt{background:#d7dde4}body[data-f=imp] .bd .dk{background:
 .bd .sq{position:relative;cursor:default}
 .bd.q .sq.lt-l{cursor:pointer}
 .bd .qn::after,.bd .qg::after{content:"♛";position:absolute;top:1px;right:3px;font-size:clamp(11px,3vw,16px);line-height:1}
-.bd .qn{box-shadow:inset 0 0 0 3px var(--holo2)}.bd .qn::after{color:#0b1626}
-.bd .qg{box-shadow:inset 0 0 0 3px var(--ember)}.bd .qg::after{color:#8c2f2f}
+.bd .sq.qn{box-shadow:inset 0 0 0 4px #d99a00}.bd .qn::after{color:#0b1626}
+.bd .sq.qg{background:#8c2f2f;color:#fff}.bd .qg::after{color:#fff}
 .moves{columns:2;column-gap:28px;padding-left:1.6em;margin:8px 0 0}
 .moves li{break-inside:avoid;padding:2px 0}
 @media(max-width:420px){.moves{columns:1}}
@@ -211,7 +211,7 @@ const DAYS=[
      gate:{answers:["QG8"],label:"First move",wrong:"Black escapes. Look for a move Black has to answer."}},
     {lines:["Correct. 1. Qg8+ and the rook must take: 1... Rxg8. Then 2. Nf7#, and the king is smothered by his own men. A queen sacrificed for the win.",
             "One queen fell; Intelligence fields eight. The cylinder's letters sit on the board below. Place eight queens on it so that no queen attacks another: no two share a row, a column or a diagonal.",
-            "Three queens are already in position (red frames). Tap a square to place a queen and tap again to remove it. When all eight stand safe, read the letters under them row by row, from row 8 down to row 1."],
+            "Three queens are already in position on the dark red squares. Tap a square to place a queen and tap again to remove it. When all eight stand safe, read the letters under them row by row, from row 8 down to row 1."],
      tools:[{t:"queens",grid:["EMVOCSDL","TBRGBVNN","CHCSNBTE","HVNTBTTM","MHBSEJNE","SDTJSWID","TTVGTDSY","CTBUGPWS"],given:[[3,2],[5,6],[6,4]]}],
      gate:{answers:["OVENMITT","THEOVENMITT","OVENMITTS"],label:"The hiding place",wrong:"Those letters don't name a place. One of your queens is under attack."}},
     {lines:["Go to the oven mitt. Inside is a courier strip written in the Imperial three-rail zigzag.",
