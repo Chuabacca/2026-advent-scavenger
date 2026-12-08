@@ -431,7 +431,7 @@ function show(d){
   document.body.dataset.f=d.f;
   $("tx").hidden=false;
   $("txTitle").textContent="Day "+d.day+": "+d.title;
-  $("txMeta").textContent="To "+F[d.f].name+" · from "+F[d.f].from+" · December "+d.day;
+  $("txMeta").textContent="To "+F[d.f].name+" · from "+F[d.f].from+" · December "+(d.open||d.day);
   const ex=$("txExtra");ex.textContent="";
   typeLines($("txLines"),d.lines,()=>{
     if(Array.isArray(d.cipher)){const ol=document.createElement("ol");ol.className="probs";d.cipher.forEach(t=>{const li=document.createElement("li");li.textContent=t;ol.appendChild(li)});ex.appendChild(ol)}
