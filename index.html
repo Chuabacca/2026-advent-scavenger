@@ -219,6 +219,18 @@ const DAYS=[
      tools:[{t:"pre",text:"T . . . P . .\n. R . O . E .\n. . O . . . R\n\nTROOPER  ->  TP + ROE + OR  =  TPROEOR"},
             {t:"hint",text:"To read a strip, count its letters, work out how many land on each rail, then rebuild the zigzag."},
             {t:"hint",text:"Behind the place it names is your asset, a chess piece, and an access code for the foundling. Deliver it at once. The Empire honors its arrangements."}]}
+   ]},
+  {day:6,f:"mando",code:"BESKAR",title:"The forge wheel",
+   lines:["Foundling. The storm kept the Covert silent, but the Armorer has not forgotten you. Tonight you finish your trial right after the others.",
+          "The Armorer's message is locked by the forge wheel. To unlock it, you need the Armorer's number. Solve this first:",
+          "Four Mandalorian warriors each carry two blasters. Then one warrior gives a blaster to a foundling. How many blasters do the warriors still carry?"],
+   stages:[
+    {lines:["Turn the forge wheel to the Armorer's number. Then find each secret letter in the top row. The letter under it is the real one. Spaces stay spaces."],
+     tools:[{t:"cipher",text:"PUZPKL AOL MYPKNL"},{t:"wheel"}],
+     gate:{answers:["INSIDETHEFRIDGE","THEFRIDGE","FRIDGE","INFRIDGE","INSIDEFRIDGE","INTHEFRIDGE"],label:"The message",wrong:"That is not the message. Check the Armorer's number, foundling."}},
+    {lines:["This is the Way. Go there now. You will find a scrap of beskar covered in letters.",
+            "Some letters are false: every Q, every X and every Z. Cross them all out. The letters that are left tell you where your next piece is hidden.",
+            "There you will find a playing card and an access code for the clone trooper. Keep the card safe with your signet. Give the code to the clone trooper."]}
    ]}
 ];
 const $=id=>document.getElementById(id);
@@ -382,6 +394,15 @@ const TOOLS={
     bd.querySelectorAll(".sq").forEach(sq=>{if(!sq.classList.contains("qg"))sq.onclick=()=>sq.classList.toggle("qn")});
     const clr=el("button","ghost","Clear my queens");clr.type="button";clr.onclick=()=>bd.querySelectorAll(".qn").forEach(x=>x.classList.remove("qn"));
     const c=el("div","ctl");c.style.justifyContent="center";c.appendChild(clr);w.appendChild(c);return w},
+  wheel:t=>{
+    const w=el("div","tool");let k=0;
+    const c=el("div","ctl");c.style.justifyContent="center";
+    const minus=el("button","ghost","−");minus.type="button";minus.setAttribute("aria-label","Turn back");
+    const plus=el("button","ghost","+");plus.type="button";plus.setAttribute("aria-label","Turn forward");
+    const n=el("span","num","0");const strip=el("div","strip");
+    const set=v=>{k=(v+26)%26;n.textContent=k;strip.innerHTML=shiftStrip(k,"Secret","Real")};
+    minus.onclick=()=>set(k-1);plus.onclick=()=>set(k+1);
+    c.append(el("span","hint","Forge wheel turn"),minus,n,plus);w.append(c,strip);set(0);return w},
   codon:t=>{
     const B="ACGT";let h="<table class='codon'><tr><th>First two</th>"+B.split("").map(c=>"<th>…"+c+"</th>").join("")+"</tr>";
     let n=0;
