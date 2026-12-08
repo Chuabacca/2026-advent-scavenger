@@ -231,7 +231,8 @@ const DAYS=[
     {lines:["This is the Way. Go there now. You will find a scrap of beskar covered in letters.",
             "Some letters are false: every Q, every X and every Z. Cross them all out. The letters that are left tell you where your next piece is hidden.",
             "There you will find a playing card and an access code for the clone trooper. Keep the card safe with your signet. Give the code to the clone trooper."]}
-   ]}
+   ]},
+  {"day": 7, "open": 8, "f": "clone", "code": "GEONOSIS", "title": "Arena of Petranaki", "lines": ["CT-1121, this is Command HQ. One more burst made it through the jammers: your second orders for tonight.", "Our slicers pulled nine serial numbers off battle droids from the Geonosis foundry. Droids write numbers in binary. Turn each serial into a number, then each number into a letter: A is 1, B is 2, all the way to Z, which is 26.", "The letters name the arena where the Jedi were nearly executed. That name is your key."], "stages": [{"tools": [{"t": "pre", "text": "10000   00101   10100\n10010   00001   01110\n00001   01011   01001"}, {"t": "hint", "text": "Read left to right, top row first. The five binary columns are worth 16, 8, 4, 2 and 1. Add up the columns that show a 1."}], "gate": {"answers": ["PETRANAKI"], "label": "The arena", "wrong": "That is not the arena. Check your binary, trooper."}}, {"lines": ["Key accepted: PETRANAKI. Prisoners in the arena tapped messages on the bars. Each letter is two numbers: its row, then its column, in a 5 by 5 square of letters.", "Build the square yourself. Write the key word across the rows, skipping any letter you have already used. Then fill in the rest of the alphabet in order, again skipping letters already used. I and J share one square, so the square holds 25 letters.", "Decode the tapped message. The slashes mark the gaps between words."], "tools": [{"t": "cipher", "text": "23 21 44 23 31 12 / 13 34 12 / 41 23 25 14 42 52 15 51 12"}, {"t": "hint", "text": "Check your work: the first row of your square should read P E T R A."}], "gate": {"answers": ["INSIDETHEMICROWAVE", "THEMICROWAVE", "MICROWAVE", "INTHEMICROWAVE"], "label": "Decoded message", "wrong": "That doesn't read right. Rebuild your square and check row before column."}}, {"lines": ["Go. Inside the microwave is a dispatch card scrambled with the key word CLONE.", "To scramble it, the sender wrote the message in rows of five letters under the letters C L O N E. Then he copied out each column, top to bottom, taking the columns in alphabetical order of their key letters: C first, then E, L, N and O.", "Each group of letters on the card is one column. Put each group back under its key letter, then read across the rows. Any X at the end is filler."], "tools": [{"t": "hint", "text": "Where it sends you is your supply marker: a domino. Keep it with the others. With it is an access code for the Imperial operative. Hand it over right away."}]}]}
 ];
 const $=id=>document.getElementById(id);
 const KEY="covert-unlocked-v2";
@@ -242,7 +243,7 @@ let solvedStages=[];
 try{solvedStages=JSON.parse(localStorage.getItem(SKEY)||"[]")}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(unlocked))}catch(e){}};
 const norm=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,"");
-const isOpen=d=>new Date()>=new Date(YEAR,11,d.day);
+const isOpen=d=>new Date()>=new Date(YEAR,11,d.open||d.day);
 const A="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
 function say(t){const m=$("msg");m.textContent=t;m.classList.remove("shake");void m.offsetWidth;m.classList.add("shake")}
@@ -381,6 +382,7 @@ const TOOLS={
     t.rows.forEach(r=>{const row=el("tr");r.forEach((c,i)=>row.appendChild(el("td",i===t.hl?"hl":null,c)));tb.appendChild(row)});
     w.appendChild(tb);return w},
   chess:t=>chessBoard(t.fen),
+  letters:t=>board(t.grid.map(r=>r.split("").map(ch=>({t:ch,cls:"lt-l"})))),
   vig:t=>{
     const w=el("div","tool");
     w.appendChild(el("p","hint","Tap the key letter you are using. The strip shows what each secret letter really is under that key letter."));
@@ -469,7 +471,7 @@ $("f").addEventListener("submit",e=>{
   if(!v){say("Enter an access code.");return}
   const d=DAYS.find(x=>x.code===v);
   if(!d){say("Signal rejected. Check your code.");return}
-  if(!isOpen(d)){say("Signal out of range. Return on December "+d.day+".");return}
+  if(!isOpen(d)){say("Signal out of range. Return on December "+(d.open||d.day)+".");return}
   if(d.pending){say("Signal detected, still encrypting. Try again later.");return}
   $("msg").textContent="Signal accepted.";
   $("code").value="";
