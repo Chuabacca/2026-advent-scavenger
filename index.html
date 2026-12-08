@@ -72,6 +72,21 @@ body[data-f=imp] .bd .lt{background:#d7dde4}body[data-f=imp] .bd .dk{background:
 .probs{list-style:none;counter-reset:p;padding:0;margin:18px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .probs li{counter-increment:p;border:1px dashed color-mix(in srgb,var(--ember) 50%,transparent);border-radius:10px;padding:10px 12px;font:700 22px Orbitron,sans-serif;color:var(--ember);white-space:nowrap}
 .probs li::before{content:counter(p);display:block;font:600 13px "Exo 2",sans-serif;color:var(--steel)}
+.roster{border-collapse:collapse;margin:14px 0;font-size:16px}
+.roster th,.roster td{border:1px solid color-mix(in srgb,var(--holo) 30%,transparent);padding:6px 12px;text-align:left}
+.roster th{color:var(--steel);font-weight:600;font-size:14px}
+.roster td.hl{font:700 20px Orbitron,sans-serif;color:var(--ember);text-align:center}
+.clues{padding-left:1.6em;margin:10px 0}
+.clues li{padding:3px 0}
+.keys{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.keys button[aria-pressed=true]{background:var(--ember);color:#03111d}
+.codon{border-collapse:collapse;margin:12px auto;font:600 16px "Exo 2",monospace}
+.codon th,.codon td{border:1px solid color-mix(in srgb,var(--holo) 25%,transparent);padding:4px 10px;text-align:center}
+.codon th{color:var(--steel);font-size:13px}
+.codon td b{color:var(--ember);font-family:Orbitron,sans-serif}
+.codon td span{color:var(--steel);font-size:12px;margin-right:4px}
+pre.zz{font:600 17px/1.5 monospace;color:var(--ember);background:#061220;border-radius:10px;padding:12px 14px;overflow-x:auto}
+.hint{color:var(--steel);font-size:15px}
 .arch{margin-top:36px}
 .arch ul{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:8px}
 .arch .empty{color:var(--steel);font-size:15px}
@@ -151,7 +166,37 @@ const DAYS=[
    stage2:{lines:["Good. But a hunter does not search a whole bookshelf. A hunter knows exactly where to look.",
                   "This next message is written in mirror script. Every letter is swapped with its mirror twin: A with Z, B with Y, C with X, and so on. Use the mirror strip to decode it.",
                   "Your signet waits there. With it is an access code. It is for the clone trooper. Deliver it. Find your signet and keep it safe. You will need it at the end."],
-     cipher:"YVSRMW GSV YLLPH",mirror:true}}
+     cipher:"YVSRMW GSV YLLPH",mirror:true}},
+  {day:4,f:"clone",code:"KAMINO",title:"Kamino lockdown",
+   lines:["CT-1121, this is Command HQ. Enemy jammers blacked out this channel for four days. The backlog is coming through in one burst tonight, so work fast. When you find your supply marker, hand the access code on at once. Your allies are waiting on you.",
+          "Kamino's cloning halls are sealed. The unlock key is split across the helmets of six troopers on six landing platforms, numbered 1 to 6 from the bottom up. Each trooper has a different platform and a different job: pilot, medic, sniper, engineer, scout and gunner.",
+          "Work out who stands on which platform. Then read the helmet letters in platform order, 1 to 6. That is the key."],
+   stages:[
+    {tools:[
+      {t:"table",head:["Trooper","Helmet letter"],hl:1,rows:[["Bolt","P"],["Flint","T"],["Hatch","C"],["Kettle","A"],["Moss","O"],["Rivet","I"]]},
+      {t:"list",items:[
+        "The pilot and the engineer are on neighboring platforms.",
+        "The medic, the sniper and the scout are on three platforms in a row, in that order going up.",
+        "Kettle is on an even-numbered platform.",
+        "Hatch is neither the medic nor the scout.",
+        "Bolt is on the platform directly below the medic.",
+        "Flint is not the pilot, and Flint is on a lower platform than Rivet.",
+        "Moss is higher than Rivet, with at least one platform between them.",
+        "Kettle is not the gunner.",
+        "The gunner is on a higher platform than the pilot.",
+        "Moss is not the scout."]},
+      {t:"hint",text:"Tip: draw a grid of troopers against platforms and cross off what each clue rules out."}],
+     gate:{answers:["TIPOCA"],label:"The key",wrong:"The halls stay sealed. Check your platforms, trooper."}},
+    {lines:["Key accepted: TIPOCA. That opens the cache order, but the order itself is in Kaminoan cipher.",
+            "Kaminoans shift every letter by a different amount. Use the key letters one at a time, in order: the first secret letter uses T, the second uses I, then P, O, C, A, and then start again at T. Skip the spaces; they don't use up a key letter.",
+            "Decode the order to learn where the next cache is."],
+     tools:[{t:"cipher",text:"NVSST TAM ZWVCAMC GKND"},{t:"vig",key:"TIPOCA"}],
+     gate:{answers:["UNDERTHEKITCHENSINK","KITCHENSINK","UNDERKITCHENSINK","UNDERTHESINK","THEKITCHENSINK"],label:"Decoded order",wrong:"That doesn't read right. Check which key letter each secret letter uses."}},
+    {lines:["Go. Under the kitchen sink you will find a gene strand from the cloning vats, three bases to a group.",
+            "Kaminoans write on the partner strand, so every base on the card is the partner of the real one. Before you read a group, swap every base for its partner: A with T, and C with G. Then find the group in the table below. The letters spell the hiding place of your supply marker.",
+            "Your marker is a domino. Keep it with the first one. With it is an access code for the Imperial operative. Hand it over right away."],
+     tools:[{t:"codon",map:"YVBVXCEIKLKCZNHBGTHRDTABMBLYPWVSTPQSANSLHMFUYBJWBIEDQCIWRBLMKXOU"}]}
+   ]}
 ];
 const $=id=>document.getElementById(id);
 const KEY="covert-unlocked-v2";
@@ -280,6 +325,54 @@ function stage2(d,ex){
   ex.append(h,ol);
 }
 
+
+// Multi-stage days: d.stages is a list; each stage has optional lines, tools and a gate.
+const PKEY="covert-stage-v1";
+let prog={};
+try{prog=JSON.parse(localStorage.getItem(PKEY)||"{}")}catch(e){}
+const setProg=(day,n)=>{if((prog[day]||0)<n){prog[day]=n;try{localStorage.setItem(PKEY,JSON.stringify(prog))}catch(e){}}};
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function shiftStrip(k,top,bot){
+  return "<table><tr class='c'><th>"+top+"</th>"+A.map(l=>"<td>"+l+"</td>").join("")+"</tr><tr class='p'><th>"+bot+"</th>"+A.map((l,i)=>"<td>"+A[(i-k+26)%26]+"</td>").join("")+"</tr></table>";
+}
+const TOOLS={
+  cipher:t=>el("div","cipher",t.text),
+  pre:t=>el("pre","zz",t.text),
+  hint:t=>el("p","hint",t.text),
+  list:t=>{const ol=el("ol","clues");t.items.forEach(x=>ol.appendChild(el("li",null,x)));return ol},
+  table:t=>{
+    const w=el("div","strip");const tb=el("table","roster");
+    const tr=el("tr");t.head.forEach(h=>tr.appendChild(el("th",null,h)));tb.appendChild(tr);
+    t.rows.forEach(r=>{const row=el("tr");r.forEach((c,i)=>row.appendChild(el("td",i===t.hl?"hl":null,c)));tb.appendChild(row)});
+    w.appendChild(tb);return w},
+  chess:t=>chessBoard(t.fen),
+  vig:t=>{
+    const w=el("div","tool");
+    w.appendChild(el("p","hint","Tap the key letter you are using. The strip shows what each secret letter really is under that key letter."));
+    const keys=el("div","keys");const strip=el("div","strip");
+    t.key.split("").forEach((k,i)=>{const b=el("button","ghost",k);b.type="button";b.setAttribute("aria-pressed","false");
+      b.onclick=()=>{keys.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed","true");strip.innerHTML=shiftStrip(A.indexOf(k),"Secret","Real")};keys.appendChild(b)});
+    w.append(keys,strip);return w},
+  codon:t=>{
+    const B="ACGT";let h="<table class='codon'><tr><th>First two</th>"+B.split("").map(c=>"<th>…"+c+"</th>").join("")+"</tr>";
+    let n=0;
+    for(const a of B)for(const b of B){h+="<tr><th>"+a+b+"</th>";for(const c of B){h+="<td><span>"+a+b+c+"</span><b>"+t.map[n++]+"</b></td>"}h+="</tr>"}
+    const w=el("div","tool strip");w.innerHTML=h+"</table>";return w},
+};
+function renderStages(d,ex,sign){
+  const run=typing;
+  const go=i=>{
+    if(run!==typing)return;
+    if(i>=d.stages.length){ex.appendChild(sign);return}
+    const st=d.stages[i];
+    if(st.lines){const ln=el("div","lines");st.lines.forEach(t=>ln.appendChild(el("p",null,t)));ex.appendChild(ln)}
+    (st.tools||[]).forEach(t=>ex.appendChild(TOOLS[t.t](t)));
+    if(!st.gate){go(i+1);return}
+    if((prog[d.day]||0)>i){go(i+1);return}
+    ex.appendChild(answerBox({gate:st.gate},()=>{setProg(d.day,i+1);go(i+1)}));
+  };
+  go(0);
+}
 function show(d){
   document.body.dataset.f=d.f;
   $("tx").hidden=false;
@@ -292,6 +385,7 @@ function show(d){
     if(d.numstrip)ex.appendChild(numStrip());
     if(d.morse)ex.appendChild(morseTool(d.morse));
     const s=document.createElement("p");s.className="sign";s.textContent=F[d.f].sign;
+    if(d.stages){renderStages(d,ex,s);return}
     if(d.gate){
       if(d.chess)ex.appendChild(chessBoard(d.chess.fen));
       const solved=solvedStages.includes(d.day);
