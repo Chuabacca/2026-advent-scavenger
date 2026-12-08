@@ -66,6 +66,11 @@ body[data-f=imp] .bd .lt{background:#d7dde4}body[data-f=imp] .bd .dk{background:
 .bd .lt-l{font:700 clamp(16px,4.5vw,24px) Orbitron,sans-serif;color:#0b1626}
 .bd .rk,.bd .fl{display:grid;place-items:center;font-size:13px;color:var(--steel)}
 .bd .fl{padding-top:4px}
+.bd .sq{position:relative;cursor:default}
+.bd.q .sq.lt-l{cursor:pointer}
+.bd .qn::after,.bd .qg::after{content:"♛";position:absolute;top:1px;right:3px;font-size:clamp(11px,3vw,16px);line-height:1}
+.bd .qn{box-shadow:inset 0 0 0 3px var(--holo2)}.bd .qn::after{color:#0b1626}
+.bd .qg{box-shadow:inset 0 0 0 3px var(--ember)}.bd .qg::after{color:#8c2f2f}
 .moves{columns:2;column-gap:28px;padding-left:1.6em;margin:8px 0 0}
 .moves li{break-inside:avoid;padding:2px 0}
 @media(max-width:420px){.moves{columns:1}}
@@ -196,6 +201,24 @@ const DAYS=[
             "Kaminoans write on the partner strand, so every base on the card is the partner of the real one. Before you read a group, swap every base for its partner: A with T, and C with G. Then find the group in the table below. The letters spell the hiding place of your supply marker.",
             "Your marker is a domino. Keep it with the first one. With it is an access code for the Imperial operative. Hand it over right away."],
      tools:[{t:"codon",map:"YVBVXCEIKLKCZNHBGTHRDTABMBLYPWVSTPQSANSLHMFUYBJWBIEDQCIWRBLMKXOU"}]}
+   ]},
+  {day:5,f:"imp",code:"SCARIF",title:"The eighth queen",
+   lines:["TK-322, this is Imperial Intelligence. The jamming storm delayed your orders, so they arrive tonight, close behind the clone's. When you recover your asset, pass the next access code on immediately.",
+          "A rebel courier has been cornered at a checkpoint. His code cylinder is locked behind a harder problem than last time. White to move, and White forces checkmate in two moves, whatever Black does.",
+          "Enter White's first move in chess notation."],
+   stages:[
+    {tools:[{t:"chess",fen:"r6k/1p4pp/2n4N/q2Q4/8/8/PP3PPP/6K1"}],
+     gate:{answers:["QG8"],label:"First move",wrong:"Black escapes. Look for a move Black has to answer."}},
+    {lines:["Correct. 1. Qg8+ and the rook must take: 1... Rxg8. Then 2. Nf7#, and the king is smothered by his own men. A queen sacrificed for the win.",
+            "One queen fell; Intelligence fields eight. The cylinder's letters sit on the board below. Place eight queens on it so that no queen attacks another: no two share a row, a column or a diagonal.",
+            "Three queens are already in position (red frames). Tap a square to place a queen and tap again to remove it. When all eight stand safe, read the letters under them row by row, from row 8 down to row 1."],
+     tools:[{t:"queens",grid:["EMVOCSDL","TBRGBVNN","CHCSNBTE","HVNTBTTM","MHBSEJNE","SDTJSWID","TTVGTDSY","CTBUGPWS"],given:[[3,2],[5,6],[6,4]]}],
+     gate:{answers:["OVENMITT","THEOVENMITT","OVENMITTS"],label:"The hiding place",wrong:"Those letters don't name a place. One of your queens is under attack."}},
+    {lines:["Go to the oven mitt. Inside is a courier strip written in the Imperial three-rail zigzag.",
+            "To write it, the courier puts the letters in a zigzag down and up across three rails. Then he copies out the top rail, then the middle rail, then the bottom rail, all run together. Here is how TROOPER is written:"],
+     tools:[{t:"pre",text:"T . . . P . .\n. R . O . E .\n. . O . . . R\n\nTROOPER  ->  TP + ROE + OR  =  TPROEOR"},
+            {t:"hint",text:"To read a strip, count its letters, work out how many land on each rail, then rebuild the zigzag."},
+            {t:"hint",text:"Behind the place it names is your asset, a chess piece, and an access code for the foundling. Deliver it at once. The Empire honors its arrangements."}]}
    ]}
 ];
 const $=id=>document.getElementById(id);
@@ -353,6 +376,12 @@ const TOOLS={
     t.key.split("").forEach((k,i)=>{const b=el("button","ghost",k);b.type="button";b.setAttribute("aria-pressed","false");
       b.onclick=()=>{keys.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed","true");strip.innerHTML=shiftStrip(A.indexOf(k),"Secret","Real")};keys.appendChild(b)});
     w.append(keys,strip);return w},
+  queens:t=>{
+    const cells=t.grid.map((r,ri)=>r.split("").map((ch,fi)=>({t:ch,cls:"lt-l"+(t.given.some(g=>g[0]===ri&&g[1]===fi)?" qg":"")})));
+    const w=board(cells);const bd=w.querySelector(".bd");bd.classList.add("q");
+    bd.querySelectorAll(".sq").forEach(sq=>{if(!sq.classList.contains("qg"))sq.onclick=()=>sq.classList.toggle("qn")});
+    const clr=el("button","ghost","Clear my queens");clr.type="button";clr.onclick=()=>bd.querySelectorAll(".qn").forEach(x=>x.classList.remove("qn"));
+    const c=el("div","ctl");c.style.justifyContent="center";c.appendChild(clr);w.appendChild(c);return w},
   codon:t=>{
     const B="ACGT";let h="<table class='codon'><tr><th>First two</th>"+B.split("").map(c=>"<th>…"+c+"</th>").join("")+"</tr>";
     let n=0;
